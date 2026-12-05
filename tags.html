@@ -258,7 +258,7 @@
         }
 
         /* =========================================================
-           【しらさぎデザイン：横幅-18mm・縦幅-10mm、バーコード高は維持】
+           【しらさぎデザイン】
            ========================================================= */
         .tag.design-shirasagi .upper-section,
         .tag.design-shirasagi .lower-section,
@@ -271,24 +271,24 @@
         .tag.design-shirasagi {
             border: 2px solid #9ea39b;
             background: #ffffff;
-            width: calc(100% - 68px); /* 横幅を約18mm縮小 */
-            height: 122px; /* 縦幅を約10mm縮小 */
+            width: calc(100% - 42px); /* 前回より横幅を約7mm大きく */
+            height: 133px; /* 前回より縦幅を約3mm大きく */
             margin: 0 auto;
             padding: 0;
             justify-content: space-between;
         }
 
         .shirasagi-upper {
+            position: relative;
             background-color: #eef3e4;
             flex-grow: 1;
             width: 100%;
-            padding: 6px 8px;
+            padding: 8px 8px 38px 8px;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 6px;
             text-align: center;
             pointer-events: none;
         }
@@ -307,7 +307,12 @@
             box-sizing: border-box;
         }
 
+        /* 値段：下基準で配置し、下端が灰色仕切り線から約3mm（11px）上に来るように調整 */
         .shirasagi-price {
+            position: absolute;
+            bottom: 11px;
+            left: 50%;
+            transform: translateX(-50%);
             color: #111111;
             font-size: 24px;
             font-weight: 500;
@@ -337,7 +342,6 @@
             justify-content: center;
         }
 
-        /* バーコードの縦幅は変更せず維持 */
         .shirasagi-barcode-area .barcode {
             width: 100%;
             height: 30px;
