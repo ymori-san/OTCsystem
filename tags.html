@@ -269,10 +269,10 @@
         .tag.design-shirasagi .matsuo-bottom { display: none; }
 
         .tag.design-shirasagi {
-            border: 2px solid #9ea39b;
+            border: 4px solid #9ea39b;
             background: #ffffff;
-            width: calc(100% - 42px); /* 前回より横幅を約7mm大きく */
-            height: 133px; /* 前回より縦幅を約3mm大きく */
+            width: calc(100% - 50px); /* 横幅を約2mm縮小 */
+            height: 133px;
             margin: 0 auto;
             padding: 0;
             justify-content: space-between;
@@ -283,7 +283,7 @@
             background-color: #eef3e4;
             flex-grow: 1;
             width: 100%;
-            padding: 8px 8px 38px 8px;
+            padding: 8px 8px 28px 8px;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
@@ -307,10 +307,9 @@
             box-sizing: border-box;
         }
 
-        /* 値段：下基準で配置し、下端が灰色仕切り線から約3mm（6px）上に来るように調整 */
         .shirasagi-price {
             position: absolute;
-            bottom: 6px;
+            bottom: 2px;
             left: 50%;
             transform: translateX(-50%);
             color: #111111;
@@ -323,7 +322,7 @@
 
         .shirasagi-lower {
             background-color: #ffffff;
-            border-top: 2px solid #9ea39b;
+            border-top: 4px solid #9ea39b;
             height: 40px;
             width: 100%;
             padding: 5px 10px;
@@ -380,7 +379,7 @@
             .no-print { display: none; }
             body { background: white; margin: 0; }
             .tag { border: 1px solid #000; cursor: default; }
-            .tag.design-shirasagi { border: 2px solid #9ea39b; }
+            .tag.design-shirasagi { border: 4px solid #9ea39b; }
             .upper-section, .upper-section.tax-blue, .upper-section.category-blue, .desc-divider, .color-bar, .category-badge, .matsuo-top-banner, .matsuo-divider, .matsuo-price-num, .shirasagi-upper, .shirasagi-lower { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .delete-btn { display: none !important; }
         }
