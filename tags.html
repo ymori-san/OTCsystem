@@ -258,7 +258,7 @@
         }
 
         /* =========================================================
-           【しらさぎデザイン】
+           【しらさぎデザイン：横幅-18mm・縦幅-10mm、バーコード高は維持】
            ========================================================= */
         .tag.design-shirasagi .upper-section,
         .tag.design-shirasagi .lower-section,
@@ -271,7 +271,9 @@
         .tag.design-shirasagi {
             border: 2px solid #9ea39b;
             background: #ffffff;
-            height: 160px;
+            width: calc(100% - 68px); /* 横幅を約18mm縮小 */
+            height: 122px; /* 縦幅を約10mm縮小 */
+            margin: 0 auto;
             padding: 0;
             justify-content: space-between;
         }
@@ -280,23 +282,23 @@
             background-color: #eef3e4;
             flex-grow: 1;
             width: 100%;
-            padding: 12px 10px;
+            padding: 6px 8px;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 14px;
+            gap: 6px;
             text-align: center;
             pointer-events: none;
         }
 
         .shirasagi-name {
             color: #111111;
-            font-size: 21px;
+            font-size: 17px;
             font-weight: 500;
-            line-height: 1.25;
-            max-height: 54px;
+            line-height: 1.2;
+            max-height: 41px;
             width: 100%;
             overflow: hidden;
             display: -webkit-box;
@@ -307,7 +309,7 @@
 
         .shirasagi-price {
             color: #111111;
-            font-size: 30px;
+            font-size: 24px;
             font-weight: 500;
             line-height: 1;
             letter-spacing: 0.5px;
@@ -317,9 +319,9 @@
         .shirasagi-lower {
             background-color: #ffffff;
             border-top: 2px solid #9ea39b;
-            height: 44px;
+            height: 40px;
             width: 100%;
-            padding: 6px 14px;
+            padding: 5px 10px;
             box-sizing: border-box;
             display: flex;
             align-items: center;
@@ -335,6 +337,7 @@
             justify-content: center;
         }
 
+        /* バーコードの縦幅は変更せず維持 */
         .shirasagi-barcode-area .barcode {
             width: 100%;
             height: 30px;
