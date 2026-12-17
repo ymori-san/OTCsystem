@@ -56,7 +56,10 @@
         .suggest-item {
             padding: 10px; font-size: 13px; border-bottom: 1px solid #f1f3f5; cursor: pointer;
         }
-        .suggest-item:hover { background-color: #f8f9fa; color: #e28743; }
+        .suggest-item:hover,
+        .suggest-item.active {
+            background-color: #fff4e6; color: #d9480f; font-weight: bold;
+        }
 
         /* 編集フォームのスタイル */
         .edit-form-group { margin-bottom: 10px; }
@@ -130,7 +133,7 @@
 
         <!-- 💡 JAN入力 兼 商品名文字検索ボックス -->
         <div class="suggest-container" style="margin-top:10px;">
-            <input type="text" id="manualJan" class="search-box" placeholder="JAN入力 または 商品名で部分一致検索（例：ロキソニン）" style="margin-bottom:0;" oninput="handleManualInput(this.value)">
+            <input type="text" id="manualJan" class="search-box" placeholder="JAN入力 または 商品名で部分一致検索（例：ロキソニン）" style="margin-bottom:0;" autocomplete="off" oninput="handleManualInput(this.value)">
             <div id="suggestList"></div>
         </div>
 
@@ -251,6 +254,10 @@
     let html5QrCode = null;
     let activeVideoTrack = null;
 
+    // 💡 サジェストキーボード操作用の状態
+    let suggestItems = [];
+    let activeSuggestIndex = -1;
+
     function closeWindow() {
         window.close();
         setTimeout(() => {
@@ -279,6 +286,7 @@
     // 🚀 ページを読み込んだ（更新した）ときに、自動でパスワード入力欄にカーソルを合わせる
     window.addEventListener("DOMContentLoaded", () => {
         document.getElementById("passwordInput").focus();
+        setupManualSuggestKeyboard();
     });
 
     function loadMasterData() {
@@ -438,18 +446,89 @@
         }
     }
 
+    // 💡 サジェストの選択状態リセット・非表示
+    function hideSuggestList() {
+        const suggestList = document.getElementById("suggestList");
+        suggestList.style.display = "none";
+        suggestItems = [];
+        activeSuggestIndex = -1;
+    }
+
+    // 💡 アクティブ候補のハイライト更新＆スクロール追従
+    function updateSuggestHighlight() {
+        const suggestList = document.getElementById("suggestList");
+        const nodes = suggestList.querySelectorAll(".suggest-item");
+        nodes.forEach((node, idx) => {
+            const isActive = idx === activeSuggestIndex;
+            node.classList.toggle("active", isActive);
+            if (isActive) {
+                node.scrollIntoView({ block: "nearest" });
+            }
+        });
+    }
+
+    // 💡 候補確定処理
+    function confirmSuggestItem(index) {
+        const target = suggestItems[index];
+        if (!target) return;
+
+        document.getElementById("manualJan").value = target.jan;
+        hideSuggestList();
+        searchAndShow(target.jan);
+    }
+
+    // 💡 #manualJan のキーボード操作（↓ / ↑ / Enter / Esc）
+    function setupManualSuggestKeyboard() {
+        const manualInput = document.getElementById("manualJan");
+        const suggestList = document.getElementById("suggestList");
+
+        manualInput.addEventListener("keydown", (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+
+            const isOpen = suggestList.style.display !== "none" && suggestItems.length > 0;
+            if (!isOpen) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                activeSuggestIndex = (activeSuggestIndex + 1) % suggestItems.length;
+                updateSuggestHighlight();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                activeSuggestIndex = (activeSuggestIndex - 1 + suggestItems.length) % suggestItems.length;
+                updateSuggestHighlight();
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                // 未選択状態（-1）なら一番上の候補（0）を自動選択
+                const targetIndex = activeSuggestIndex >= 0 ? activeSuggestIndex : 0;
+                confirmSuggestItem(targetIndex);
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                hideSuggestList();
+            }
+        });
+
+        // 検索ボックス・候補リスト外をクリックしたら閉じる
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".suggest-container")) {
+                hideSuggestList();
+            }
+        });
+    }
+
     function handleManualInput(val) {
         const query = val.trim();
         const suggestList = document.getElementById("suggestList");
         suggestList.innerHTML = "";
+        suggestItems = [];
+        activeSuggestIndex = -1;
 
         if (!query) {
-            suggestList.style.display = "none";
+            hideSuggestList();
             return;
         }
 
         if (productCache[query]) {
-            suggestList.style.display = "none";
+            hideSuggestList();
             searchAndShow(query);
             return;
         }
@@ -466,36 +545,46 @@
         });
 
         if (matches.length > 0) {
-            matches.slice(0, 15).forEach(item => {
-                const div = document.createElement("div");
-                div.className = "suggest-item";
-                div.innerHTML = `<strong>${item.itemName}</strong> <span style="color:#888; font-size:11px;">(${item.jan})</span>`;
-                div.onclick = () => {
-                    document.getElementById("manualJan").value = item.jan;
-                    suggestList.style.display = "none";
-                    searchAndShow(item.jan);
-                };
-                suggestList.appendChild(div);
-            });
-            suggestList.style.display = "block";
+            const limitedMatches = matches.slice(0, 15);
+            suggestItems = limitedMatches.map(item => ({
+                jan: item.jan,
+                labelHtml: `<strong>${item.itemName}</strong> <span style="color:#888; font-size:11px;">(${item.jan})</span>`
+            }));
         } else {
+            suggestItems = [{
+                jan: query,
+                labelHtml: `<span style="color:#d9480f;">✨ "${query}" を新規JANとして登録・編集する</span>`
+            }];
+        }
+
+        suggestItems.forEach((entry, index) => {
             const div = document.createElement("div");
             div.className = "suggest-item";
-            div.innerHTML = `<span style="color:#d9480f;">✨ "${query}" を新規JANとして登録・編集する</span>`;
-            div.onclick = () => {
-                suggestList.style.display = "none";
-                searchAndShow(query);
-            };
+            div.innerHTML = entry.labelHtml;
+
+            // マウスホバー時もインデックスを同期
+            div.addEventListener("mouseenter", () => {
+                activeSuggestIndex = index;
+                updateSuggestHighlight();
+            });
+
+            // blurより先に確定させるため mousedown を使用
+            div.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                confirmSuggestItem(index);
+            });
+
             suggestList.appendChild(div);
-            suggestList.style.display = "block";
-        }
+        });
+
+        suggestList.style.display = "block";
     }
 
     function searchAndShow(jan) {
         const cleanJan = jan.trim();
         if (!cleanJan) return;
 
-        document.getElementById("suggestList").style.display = "none";
+        hideSuggestList();
         const item = productCache[cleanJan];
         const editArea = document.getElementById("editArea");
         const title = document.getElementById("editStatusTitle");
@@ -670,7 +759,7 @@
                 const map = {
                     'ｱ':'ア','ｲ':'イ','ｳ':'ウ','ｴ':'エ','ｵ':'オ','ｶ':'カ','ｷ':'キ','ｸ':'ク','ｹ':'ケ','ｺ':'コ',
                     'ｻ':'サ','ｼ':'シ','ｽ':'ス','ｾ':'セ','ｿ':'ソ','ﾀ':'タ','ﾁ':'チ','ﾂ':'ツ','ﾃ':'テ','ﾄ':'ト',
-                    'ﾅ':'ナ','ﾆ':'ニ','ﾇ':'ヌ','ﾈ':'ネ','ﾉ':'ノ','ﾊ':'ハ','ﾋ':'ヒ','ﾌ':'フ','ﾍ':'ヘ','ﾎ':'ﾎ',
+                    'ﾅ':'ナ','ﾆ':'ニ','ﾇ':'ヌ','ﾈ':'ネ','ﾉ':'ノ','ﾊ':'ハ','ﾋ':'ヒ','ﾌ':'フ','ﾍ':'ヘ','ﾎ':'ホ',
                     'ﾏ':'マ','ﾐ':'ミ','ﾑ':'ム','ﾒ':'メ','ﾓ':'モ','ﾔ':'ヤ','ﾕ':'ユ','ﾖ':'ヨ',
                     'ﾗ':'ラ','ﾘ':'リ','ﾙ':'ル','ﾚ':'レ','ﾛ':'ロ','ﾜ':'ワ','ｦ':'ヲ','ﾝ':'ン',
                     'ｧ':'ァ','ｨ':'ィ','ｩ':'ゥ','ｪ':'ェ','ｫ':'ォ','ｯ':'ッ','ｬ':'ャ','ｭ':'ュ','ｮ':'ョ',
