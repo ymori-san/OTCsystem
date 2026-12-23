@@ -103,15 +103,60 @@
         #manualContent { display: none; }
 
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 4mm 6mm;
+            }
             body { background: white; color: black; margin: 0; padding: 0; }
             .main-container { display: none; }
-            #printArea { display: block; padding: 20px; }
-            .print-header-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
-            .print-datetime { font-size: 12px; color: #333; }
-            .print-header { text-align: center; margin-bottom: 20px; }
-            .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 20px; }
-            .print-table th, .print-table td { border: 1px solid #000; padding: 8px; text-align: left; }
-            .print-section-title { font-size: 16px; font-weight: bold; margin-top: 20px; margin-bottom: 5px; border-bottom: 2px solid #333; padding-bottom: 3px; }
+            #printArea { display: block; padding: 0; position: relative; }
+
+            /* 信公以外：4つ折り時の上端・右端視認用（可能な限り裁断ギリギリに配置） */
+            .print-edge-summary {
+                position: fixed;
+                top: -2mm;
+                right: -2mm;
+                max-width: 62%;
+                font-size: 11px;
+                font-weight: bold;
+                line-height: 1.2;
+                color: #000;
+                border: 1.5px solid #000;
+                background: #fff;
+                padding: 1.5mm 3mm;
+                text-align: right;
+                word-break: break-all;
+                z-index: 100;
+            }
+
+            .print-header-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+                margin-top: 6mm;
+                margin-bottom: 12px;
+                border-bottom: 1.5px solid #000;
+                padding-bottom: 6px;
+            }
+            .print-datetime {
+                font-size: 18px;
+                font-weight: bold;
+                color: #000;
+                white-space: nowrap;
+            }
+            .print-staff-field {
+                font-size: 16px;
+                font-weight: bold;
+                color: #000;
+                white-space: nowrap;
+                letter-spacing: 0.05em;
+            }
+            .print-header { text-align: center; margin-bottom: 16px; }
+            .print-header h1 { margin: 0; font-size: 22px; }
+            .print-table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 16px; }
+            .print-table th, .print-table td { border: 1px solid #000; padding: 7px 8px; text-align: left; }
+            .print-section-title { font-size: 16px; font-weight: bold; margin-top: 16px; margin-bottom: 4px; border-bottom: 2px solid #333; padding-bottom: 3px; }
         }
     </style>
 </head>
@@ -256,16 +301,11 @@
 
         // キーボードショートカット設定
         window.addEventListener("keydown", (e) => {
-            // ログイン画面表示中やダイアログ表示中などは除外するため、メイン画面のロック解除状態をチェック
             const authOverlay = document.getElementById("authOverlay");
             if (authOverlay && authOverlay.style.display !== "none") return;
 
-            // 入力フォーム(inputやtextarea)にフォーカスがある状態で単独のキーが暴発するのを防ぎつつ、
-            // 「Shift」キーとの組み合わせなら機能するようにする
             if (e.shiftKey) {
                 const key = e.key.toLowerCase();
-                
-                // Shift + A : 発注登録の商品名にカーソルを合わせる
                 if (key === 'a') {
                     const itemNameInput = document.getElementById("itemName");
                     if (itemNameInput) {
@@ -273,21 +313,17 @@
                         itemNameInput.focus();
                         itemNameInput.select();
                     }
-                }
-                // Shift + M : 「商品情報一覧・登録」ボタン（リンク）を押す
-                else if (key === 'm') {
+                } else if (key === 'm') {
                     const btn = document.getElementById("btnMasterRegister");
                     if (btn) {
                         e.preventDefault();
-                        btn.click(); // または window.open(btn.href, '_blank');
+                        btn.click();
                     }
-                }
-                // Shift + P : 「値札を作る」ボタン（リンク）を押す
-                else if (key === 'p') {
+                } else if (key === 'p') {
                     const btn = document.getElementById("btnMakeTag");
                     if (btn) {
                         e.preventDefault();
-                        btn.click(); // または window.open(btn.href, '_blank');
+                        btn.click();
                     }
                 }
             }
@@ -320,7 +356,6 @@
                 return;
             }
 
-            // キャッシュ防止用パラメータ（URL末尾にタイムスタンプを付与）と no-store オプションを追加
             const cacheBustUrl = GAS_API_URL + (GAS_API_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
 
             fetch(cacheBustUrl, { cache: "no-store" })                
@@ -350,8 +385,7 @@
             if (!localStorage.getItem(STORAGE_KEY_ORDERS)) {                
                 localStorage.setItem(STORAGE_KEY_ORDERS, JSON.stringify([]));            }
             if (!localStorage.getItem(STORAGE_KEY_LOGS)) {                
-                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify([]));            }        
-        }
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify([]));            }        }
 
         function getProducts() {            
             try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PRODUCTS)) || []; } catch(e) { return []; }        }
@@ -531,6 +565,14 @@
             saveOrders(orders);            
             displayData();        }
 
+        function buildPrintTopHeader(nowStr) {
+            return `
+                <div class="print-header-top">
+                    <div class="print-datetime">印刷日時：${nowStr}</div>
+                    <div class="print-staff-field">発注者：＿＿＿＿＿＿</div>
+                </div>`;
+        }
+
         function printOrder(w) {            
             currentPrintingWholesaler = w;            
             const printArea = document.getElementById("printArea");            
@@ -558,9 +600,7 @@
             let nowStr = new Date().toLocaleString();
 
             let html = `
-                <div class="print-header-top">
-                    <div class="print-datetime">印刷日時：${nowStr}</div>
-                </div>
+                ${buildPrintTopHeader(nowStr)}
                 <div class="print-header">
                     <h1>発注依頼書（${w} 御中）</h1>
                 </div>
@@ -597,11 +637,13 @@
                 grouped[o.wholesaler].push(o);
             });
 
+            const wholesalerNames = Object.keys(grouped);
+            const edgeSummaryText = wholesalerNames.join(" / ");
+
             let nowStr = new Date().toLocaleString();
             let html = `
-                <div class="print-header-top">
-                    <div class="print-datetime">印刷日時：${nowStr}</div>
-                </div>
+                <div class="print-edge-summary">${edgeSummaryText}</div>
+                ${buildPrintTopHeader(nowStr)}
                 <div class="print-header">
                     <h1>発注一覧表</h1>
                 </div>`;
