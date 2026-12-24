@@ -268,7 +268,7 @@
         <h3 style="background: #e7f5ff; padding: 4px 8px; color: #1971c2; font-size: 12px; border-left: 4px solid #1971c2; margin: 7px 0 3px 0;">3. 注文書を印刷して発注を完了する</h3>
         <p style="font-size: 10px; line-height: 1.3; margin: 2px 0 11px 6px;">
             注文したい商品をカゴに入れると、「発注内容の印刷」ボタンが出てきます。すべてカゴに入れたら、印刷します。<br>
-            ① <b>「信公」</b>への注文は専用のボタン、<b>「信公以外」</b>の卸業者への注文は「一括印刷する」ボタンを押してそのまま印刷してください。<br>
+            ① <b>「信公」</b>・<b>「大正製薬」</b>への注文は専用ボタン、それ以外の卸業者への注文は「発注リスト印刷（信公・大正製薬以外）」の「一括印刷する」ボタンを押してそのまま印刷してください（信公は20,000円以上、大正製薬は合計10個以上で印刷できます）。<br>
             ② 印刷したあと画面に「発注を完了しましたか？」と確認が出るので、必ず<b>「OK」</b>を押してください。<br>
             ③ もし間違えて印刷ボタンを押してしまった場合はキャンセルを押すと元のページに戻ります。「発注を完了しましたか？」という確認にも<b>「キャンセル」</b>を押してください。<br>
             &nbsp;&nbsp;&nbsp;&nbsp;※印刷後の確認で「OK」を押すと注文完了扱いになり、商品がカゴから消えて右上の「最近の発注（履歴）」に移動します。
@@ -306,6 +306,7 @@
         const STORAGE_KEY_ORDERS = "Hatchu_Orders";
         const STORAGE_KEY_LOGS = "Hatchu_Logs";
         const STORAGE_KEY_AUTH = "hatchu_auth_passed";
+        const SPECIAL_WHOLESALERS = ["信公", "大正製薬"];
 
         window.addEventListener("DOMContentLoaded", () => {
             const passInput = document.getElementById("passwordInput");
@@ -497,9 +498,13 @@
                     container.innerHTML += `<div class="wholesaler-actions"><p class="wholesaler-title">◆ 信公</p><button class="btn-print" onclick="printOrder('信公')">印刷する</button></div>`;
                 }
 
-                let otherWholesalers = Array.from(wholesalers).filter(w => w !== '信公');
+                if (wholesalers.has('大正製薬')) {
+                    container.innerHTML += `<div class="wholesaler-actions"><p class="wholesaler-title">◆ 大正製薬</p><button class="btn-print" onclick="printOrder('大正製薬')">印刷する</button></div>`;
+                }
+
+                let otherWholesalers = Array.from(wholesalers).filter(w => !SPECIAL_WHOLESALERS.includes(w));
                 if (otherWholesalers.length > 0) {
-                    container.innerHTML += `<div class="wholesaler-actions" style="background: #e6fcf5; border-color: #96f2d7;"><p class="wholesaler-title" style="color: #0ca678;">◆ 発注リスト（信公以外）</p><button class="btn-print" style="background-color: #12b886;" onclick="printOtherOrders()">一括印刷する</button></div>`;
+                    container.innerHTML += `<div class="wholesaler-actions" style="background: #e6fcf5; border-color: #96f2d7;"><p class="wholesaler-title" style="color: #0ca678;">◆ 発注リスト印刷（信公・大正製薬以外）</p><button class="btn-print" style="background-color: #12b886;" onclick="printOtherOrders()">一括印刷する</button></div>`;
                 }
             } else {
                 section.style.display = "none";
@@ -621,13 +626,13 @@
         }
 
         function printOrder(w) {
-            currentPrintingWholesaler = w;
             const printArea = document.getElementById("printArea");
             let orders = getOrders();
             let products = getProducts();
 
             let targetOrders = orders.filter(o => o.wholesaler === w);
             let total = 0;
+            let totalQty = 0;
             let orderRows = "";
 
             targetOrders.forEach(item => {
@@ -635,17 +640,30 @@
                 let printName = (prod && prod.priceTagItemName) ? prod.priceTagItemName : item.itemName;
                 let janCode = (prod && prod.jan) ? prod.jan : "";
 
+                let qty = Number(item.quantity) || 0;
                 let cost = prod && prod.costPrice ? Number(prod.costPrice) : 0;
-                let subtotal = cost * item.quantity;
+                let subtotal = cost * qty;
                 total += subtotal;
+                totalQty += qty;
 
-                orderRows += `<tr><td class="check-col">□</td><td>${janCode}</td><td>${printName}</td><td>${item.quantity}</td><td>${cost.toLocaleString()}円</td><td>${subtotal.toLocaleString()}円</td></tr>`;
+                orderRows += `<tr><td class="check-col">□</td><td>${janCode}</td><td>${printName}</td><td>${qty}</td><td>${cost.toLocaleString()}円</td><td>${subtotal.toLocaleString()}円</td></tr>`;
             });
 
-            if (total < 20000) {
-                alert("警告：信公への発注合計金額が20,000円に達していません！（現在: " + total.toLocaleString() + "円）");
+            if (w === '信公' && total < 20000) {
+                alert("警告：信公への発注合計金額が20,000円に達していません！（現在: " + total.toLocaleString() + "円）\n条件を満たすまで印刷プレビューは開きません。");
+                currentPrintingWholesaler = null;
+                printArea.innerHTML = "";
+                return;
             }
 
+            if (w === '大正製薬' && totalQty < 10) {
+                alert("警告：大正製薬への発注合計点数が10点に達していません！（現在: " + totalQty + "点）\n条件を満たすまで印刷プレビューは開きません。");
+                currentPrintingWholesaler = null;
+                printArea.innerHTML = "";
+                return;
+            }
+
+            currentPrintingWholesaler = w;
             let nowStr = new Date().toLocaleString();
 
             let html = `
@@ -665,7 +683,7 @@
                         </tr>
                     </thead>
                     <tbody>${orderRows}</tbody>
-                    <tfoot><tr><td colspan="5" style="text-align:right; font-weight:bold;">合計金額</td><td style="font-weight:bold;">${total.toLocaleString()}円</td></tr></tfoot>
+                    <tfoot><tr><td colspan="5" style="text-align:right; font-weight:bold;">合計金額（計${totalQty}点）</td><td style="font-weight:bold;">${total.toLocaleString()}円</td></tr></tfoot>
                 </table>
                 ${buildPendingMemoBox()}`;
 
@@ -680,7 +698,7 @@
             let orders = getOrders();
             let products = getProducts();
 
-            let otherOrders = orders.filter(o => o.wholesaler !== '信公');
+            let otherOrders = orders.filter(o => !SPECIAL_WHOLESALERS.includes(o.wholesaler));
             let grouped = {};
             otherOrders.forEach(o => {
                 if (!grouped[o.wholesaler]) {
@@ -738,9 +756,9 @@
             let targetWholesalers = [];
 
             if (currentPrintingWholesaler === "OTHERS_BUNDLE") {
-                confirmMsg = "印刷した「信公以外」の発注をすべて完了（履歴へ移動）しますか？";
+                confirmMsg = "印刷した「信公・大正製薬以外」の発注をすべて完了（履歴へ移動）しますか？";
                 let orders = getOrders();
-                targetWholesalers = Array.from(new Set(orders.map(o => o.wholesaler))).filter(w => w !== '信公');
+                targetWholesalers = Array.from(new Set(orders.map(o => o.wholesaler))).filter(w => !SPECIAL_WHOLESALERS.includes(w));
             } else {
                 confirmMsg = currentPrintingWholesaler + " への発注を完了しましたか？";
                 targetWholesalers = [currentPrintingWholesaler];
